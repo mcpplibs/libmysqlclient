@@ -28,7 +28,10 @@ import tarfile
 import urllib.request
 
 VERSION = "8.4.6"
-INPUT_URL = f"https://gitcode.com/wellwei/libmysqlclient/releases/download/{VERSION}/libmysqlclient-{VERSION}.tar.gz"
+# The tree wellwei extracted from MySQL, byte for byte, as a release asset of this
+# repository (mirrored at gitcode.com/mcpp-res/libmysqlclient, same tag).
+INPUT_URL = (f"https://github.com/mcpplibs/libmysqlclient/releases/download/input-{VERSION}/"
+             f"libmysqlclient-{VERSION}.tar.gz")
 INPUT_SHA256 = "536300b0a5f5bbc6a28877dda1fa4e54ae646ad88d9a611fef22c0e39549bc84"
 TOP = f"libmysqlclient-{VERSION}"
 
