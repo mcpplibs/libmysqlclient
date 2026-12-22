@@ -194,6 +194,12 @@ CONFIG_DISPATCH = """\
 /* mcpplibs/libmysqlclient: the my_config.h MySQL's CMake wrote for this platform. */
 #ifndef MCPP_LIBMYSQLCLIENT_CONFIG_H
 # define MCPP_LIBMYSQLCLIENT_CONFIG_H
+# if defined(__linux__)
+#  include <features.h>
+#  if !defined(__GLIBC__)
+#   error "wellwei.libmysqlclient needs glibc. On Linux aarch64 mcpp's default gcc targets musl: use an llvm toolchain."
+#  endif
+# endif
 # if defined(_WIN32)
 #  include "windows-x86_64/my_config.h"
 # elif defined(__APPLE__) && defined(__aarch64__)
@@ -326,7 +332,9 @@ def make_manifest(variants):
             lines.append("")
         for arch, flags in arch_flags.get(os_name, {}).items():
             lines.append(f"[target.'cfg(all({os_name}, arch = \"{arch}\"))'.build]")
-            lines.append("cxxflags = " + json.dumps(flags))
+            # Not on the module interface: clang refuses to import a module built
+            # with a target feature that the importing unit does not have.
+            lines.append(f'flags = [ {{ glob = "**/*.cc", cxxflags = {json.dumps(flags)} }} ]')
             lines.append("")
         lines.append(f"[target.'cfg({os_name})'.runtime]")
         lines.append("libraries = " + json.dumps(SYSTEM_LIBRARIES[os_name]))
