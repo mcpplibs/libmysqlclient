@@ -50,7 +50,9 @@ MYSQL_DIRS = ("include", "libs", "libmysql", "mysys", "sql", "sql-common", "stri
 SYSTEM_LIBRARIES = {
     "linux": ["resolv", "dl", "pthread"],
     "macos": ["resolv"],
-    "windows": ["dnsapi", "secur32", "ws2_32", "crypt32", "bcrypt", "shlwapi"],
+    # shell32: mysys/my_conio.cc calls CommandLineToArgvW. A source package links
+    # every object, so the reference is there whether or not a program uses it.
+    "windows": ["dnsapi", "secur32", "ws2_32", "crypt32", "bcrypt", "shlwapi", "shell32"],
 }
 DEPENDENCIES = {"openssl": "3.5.9", "zlib": "1.3.2", "zstd": "1.5.7"}
 

@@ -4,7 +4,7 @@
 
 The MySQL C API client library packaged as a source library for
 [mcpp](https://github.com/mcpp-community/mcpp): mcpp compiles it with your program, on
-Linux (glibc), macOS and Windows. No CMake, no system MySQL. musl is not supported: the
+Linux (glibc), macOS (arm64) and Windows. No CMake, no system MySQL. musl is not supported: the
 configuration is generated against glibc and the DNS SRV lookup uses its resolver.
 
 ## Use it

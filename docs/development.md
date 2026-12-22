@@ -32,7 +32,8 @@ behaviour it does not promise.
 The workflow generates the archive on the five platforms, then builds a consumer
 against it and runs it with a real MySQL server: plaintext and TLS connections, a
 prepared statement, zlib and zstd protocol compression, the headers and the module.
-Linux GCC, LLVM and aarch64, a `c++26` consumer, macOS arm64 and x86_64, Windows.
+Linux GCC, LLVM and aarch64, a `c++26` consumer, macOS arm64, Windows. macOS x86_64 is
+packaged and not built: mcpp has no release for that host.
 
 ## Releasing
 
