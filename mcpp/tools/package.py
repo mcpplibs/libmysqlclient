@@ -236,14 +236,38 @@ def globs_for(files, sources):
     return out
 
 
-def make_manifest(variants):
-    by_os = {}
+def per_os(variants):
+    """The sources and flags of each operating system, and what one of its
+    architectures adds. An operating system's architectures must compile the same
+    files; a flag only one of them has must be on all of its files (MySQL's CMake
+    adds `-march=armv8-a+crc` to the whole build on linux aarch64)."""
+    names = {}
     for name, os_name in PLATFORMS.items():
-        sources = variants[name]["sources"]
-        if os_name in by_os and by_os[os_name] != sources:
-            diff = {f for f in set(by_os[os_name]) | set(sources) if by_os[os_name].get(f) != sources.get(f)}
-            die(f"{os_name}: its architectures compile different sources or flags: {sorted(diff)[:20]}")
-        by_os[os_name] = sources
+        names.setdefault(os_name, []).append(name)
+    by_os, arch_flags = {}, {}
+    for os_name, platforms in names.items():
+        first = variants[platforms[0]]["sources"]
+        for name in platforms[1:]:
+            differ = set(first) ^ set(variants[name]["sources"])
+            if differ:
+                die(f"{os_name}: its architectures compile different sources: {sorted(differ)[:20]}")
+        by_os[os_name] = {f: [x for x in flags if all(x in variants[n]["sources"][f] for n in platforms)]
+                          for f, flags in first.items()}
+        for name in platforms:
+            sources = variants[name]["sources"]
+            own = [{x for x in sources[f] if x not in by_os[os_name][f]} for f in sources]
+            added = set.union(*own)
+            if not added:
+                continue
+            if any(extra != added for extra in own):
+                die(f"{name}: flags of this architecture alone are not on all of its files: {sorted(added)}")
+            arch = name.split("-", 1)[1].replace("arm64", "aarch64")
+            arch_flags.setdefault(os_name, {})[arch] = sorted(added)
+    return by_os, arch_flags
+
+
+def make_manifest(variants):
+    by_os, arch_flags = per_os(variants)
     common_files = set.intersection(*(set(s) for s in by_os.values()))
     everything = [f for s in by_os.values() for f in s.values()]
     common_flags = [f for f in everything[0] if all(f in other for other in everything)]
@@ -297,6 +321,10 @@ def make_manifest(variants):
                 entries = [f"  {{ glob = {json.dumps(g)}, cxxflags = {json.dumps(list(extra))} }},"
                            for extra, fs in groups.items() for g in globs_for(fs, sources)]
                 lines.append("flags = [\n" + "\n".join(entries) + "\n]")
+            lines.append("")
+        for arch, flags in arch_flags.get(os_name, {}).items():
+            lines.append(f"[target.'cfg(all({os_name}, arch = \"{arch}\"))'.build]")
+            lines.append("cxxflags = " + json.dumps(flags))
             lines.append("")
         lines.append(f"[target.'cfg({os_name})'.runtime]")
         lines.append("libraries = " + json.dumps(SYSTEM_LIBRARIES[os_name]))
